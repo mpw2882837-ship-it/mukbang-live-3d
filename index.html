@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Mukbang Live 3D</title>
+<meta name="theme-color" content="#0d0a0f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mukbang 3D">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/webp" sizes="192x192" href="./icons/icon-192.webp">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0a0f; font-family: 'Segoe UI', system-ui, -apple-system, Arial, sans-serif; color: #fff; user-select: none; touch-action: none; }
+  #app { position: fixed; inset: 0; }
+  canvas { display: block; }
+
+  /* ---------- HUD ---------- */
+  #hud { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .4s; }
+  #hud.on { opacity: 1; }
+  .topbar { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .pill { background: rgba(15, 10, 18, .72); border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 7px 12px; backdrop-filter: blur(6px); flex: 0 0 auto; }
+  .live { display: flex; align-items: center; gap: 7px; font-weight: 800; color: #ff4d6d; letter-spacing: 1px; font-size: 14px; }
+  .live i { width: 9px; height: 9px; border-radius: 50%; background: #ff2d55; box-shadow: 0 0 10px #ff2d55; animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+  #views { font-weight: 800; font-size: 17px; color: #ffd166; }
+  #views small, .pill small { display: block; font-size: 10px; color: #bbb; font-weight: 600; letter-spacing: .5px; }
+  .spicewrap { flex: 0 1 230px; min-width: 60px; text-align: center; }
+  .spicewrap .lab { font-size: 10px; letter-spacing: .5px; margin-bottom: 3px; opacity: .9; font-weight: 700; white-space: nowrap; }
+  .bar { height: 12px; border-radius: 10px; background: rgba(255,255,255,.12); overflow: hidden; border: 1px solid rgba(255,255,255,.15); }
+  .bar i { display: block; height: 100%; width: 0%; border-radius: 10px; background: linear-gradient(90deg, #ffd166, #ff7a1a 55%, #ff2d2d); transition: width .2s; }
+
+  #mult { position: absolute; top: 68px; right: 14px; font-weight: 900; font-size: 20px; color: #ffd166; text-shadow: 0 2px 10px rgba(0,0,0,.6); opacity: 0; transition: opacity .2s; }
+  #mult.on { opacity: 1; }
+
+  #hint { position: absolute; left: 12px; bottom: 72px; font-size: 12px; font-weight: 600; color: #ffe9c9; background: rgba(15,10,18,.72); padding: 7px 13px; border-radius: 999px; border: 1px solid rgba(255,255,255,.12); transition: opacity .4s; max-width: calc(100vw - 24px); }
+
+  #comments { position: absolute; left: 10px; top: 104px; width: min(230px, 56vw); display: flex; flex-direction: column; gap: 4px; }
+  .cmt { font-size: 12px; background: rgba(15,10,18,.55); padding: 4px 10px; border-radius: 10px; color: #f2e9f5; animation: cmtIn .25s ease-out; max-width: 100%; }
+  .cmt b { color: #ffb3c1; }
+  @keyframes cmtIn { from { opacity: 0; transform: translateX(-12px); } }
+
+  #popups { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 4; }
+  .pop { position: absolute; font-weight: 900; font-size: 19px; color: #ffe066; text-shadow: 0 2px 8px rgba(0,0,0,.8); animation: popUp .9s ease-out forwards; white-space: nowrap; }
+  @keyframes popUp { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.6); } 20% { opacity: 1; transform: translate(-50%, -80%) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -220%) scale(1); } }
+
+  #toast { position: fixed; top: 62px; left: 50%; transform: translateX(-50%) translateY(-8px); background: rgba(20,12,24,.92); border: 1px solid rgba(255,209,102,.45); color: #ffe9c9; padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 16; white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; }
+  #toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  #spicefx { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(255,60,0,0) 45%, rgba(255,50,0,.55) 100%); opacity: 0; transition: opacity .25s; }
+  #flash { position: fixed; inset: 0; pointer-events: none; background: #fff; opacity: 0; }
+
+  /* ---------- Food / Juice menu ---------- */
+  #menuBar { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 8px; pointer-events: auto; }
+  .menubtn { display: flex; align-items: center; gap: 6px; padding: 5px 13px 5px 5px; border-radius: 999px; background: rgba(24,14,26,.9); border: 1px solid rgba(255,255,255,.18); color: #fff; font-weight: 800; font-size: 14px; cursor: pointer; font-family: inherit; backdrop-filter: blur(6px); }
+  .menubtn img { width: 30px; height: 30px; border-radius: 9px; object-fit: cover; background: #2a1c2e; display: block; }
+  .menubtn.active { border-color: #ffd166; background: rgba(64,36,30,.96); }
+  #panel { position: absolute; left: 12px; bottom: 68px; width: min(440px, calc(100vw - 24px)); max-height: min(60vh, 430px); overflow-y: auto; background: rgba(22,13,25,.96); border: 1px solid rgba(255,255,255,.14); border-radius: 20px; padding: 8px 10px 12px; pointer-events: auto; box-shadow: 0 14px 40px rgba(0,0,0,.6); z-index: 5; }
+  #panel.hidden { display: none; }
+  .panelHead { display: flex; justify-content: space-between; align-items: center; padding: 2px 4px 8px; font-size: 15px; color: #ffd166; }
+  #panelClose { background: rgba(255,255,255,.08); border: 0; color: #fff; width: 28px; height: 28px; border-radius: 50%; font-size: 13px; cursor: pointer; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .tile { background: rgba(255,255,255,.06); border-radius: 16px; padding: 6px; display: flex; flex-direction: column; gap: 5px; }
+  .tile img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 12px; display: block; background: #2b1d2e; }
+  .tile .nm { font-size: 11px; font-weight: 700; text-align: center; color: #f4e9f7; line-height: 1.2; min-height: 2.4em; display: flex; align-items: center; justify-content: center; }
+  .tile .use { border: 0; border-radius: 999px; padding: 6px 0; font-weight: 800; font-size: 12px; color: #2a0d17; background: linear-gradient(90deg, #ffd166, #ff8a5c); cursor: pointer; font-family: inherit; }
+  .tile .use:active { transform: scale(.95); }
+  @media (max-width: 430px) { .tile { padding: 5px; border-radius: 14px; } .tile .nm { font-size: 10px; } .tile .use { font-size: 11px; padding: 5px 0; } .panelHead { font-size: 14px; } }
+  @media (max-width: 350px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+
+  /* ---------- Overlay ---------- */
+  .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 35%, #2a1324 0%, #0d0a0f 70%); z-index: 20; padding: 16px; }
+  .overlay.hidden { display: none; }
+  .card { width: min(430px, 100%); text-align: center; background: rgba(24, 14, 26, .85); border: 1px solid rgba(255,255,255,.12); border-radius: 24px; padding: 26px 22px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  .card h1 { margin: 0 0 4px; font-size: 32px; line-height: 1.05; letter-spacing: -.5px; background: linear-gradient(90deg, #ffd166, #ff5d7a); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .card .sub { color: #cdbfd4; font-size: 14px; margin-bottom: 16px; }
+  .steps { text-align: left; font-size: 14px; line-height: 1.75; color: #efe3f3; background: rgba(255,255,255,.05); border-radius: 14px; padding: 12px 16px; margin-bottom: 18px; }
+  .steps b { color: #ffd166; }
+  .btn { cursor: pointer; border: 0; border-radius: 999px; padding: 14px 34px; font-size: 17px; font-weight: 800; color: #2a0d17; background: linear-gradient(90deg, #ffd166, #ff8a5c); box-shadow: 0 8px 24px rgba(255, 138, 92, .35); transition: transform .12s; font-family: inherit; }
+  .btn:active { transform: scale(.96); }
+  @media (max-width: 420px) { .card h1 { font-size: 26px; } .cmt { font-size: 11px; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<div id="hud">
+  <div class="topbar">
+    <div class="pill live"><i></i>LIVE</div>
+    <div class="spicewrap">
+      <div class="lab">🌶 SPICE — hotter = more views</div>
+      <div class="bar"><i id="spiceBar"></i></div>
+    </div>
+    <div class="pill" style="text-align:right"><div id="views">0</div><small>VIEWS</small></div>
+  </div>
+  <div id="mult">x1.0</div>
+  <div id="comments"></div>
+  <div id="hint">Tap Food or Juice ⤵ then tap Use</div>
+  <div id="menuBar">
+    <button class="menubtn" id="btnFood"><img id="iconFood" alt="Food"><span>Food</span></button>
+    <button class="menubtn" id="btnJuice"><img id="iconJuice" alt="Juice"><span>Juice</span></button>
+  </div>
+  <div id="panel" class="hidden">
+    <div class="panelHead"><b id="panelTitle">Food</b><button id="panelClose" aria-label="Close">✕</button></div>
+    <div class="grid" id="panelGrid"></div>
+  </div>
+</div>
+
+<div id="popups"></div>
+<div id="toast"></div>
+<div id="spicefx"></div>
+<div id="flash"></div>
+
+<div class="overlay" id="startScreen">
+  <div class="card">
+    <div style="font-size:44px;line-height:1">🍜📱🍗</div>
+    <h1>MUKBANG LIVE 3D</h1>
+    <div class="sub">You are a food vlogger. Eat on camera. Go viral.</div>
+    <div class="steps">
+      <div>📱 The phone in front of you is <b>recording live</b>.</div>
+      <div>🍔 Tap <b>Food</b> or <b>Juice</b> at bottom-left, then tap <b>Use</b>.</div>
+      <div>🥄 Noodles: tap the bowl. The <b>spoon</b> scoops the noodles.</div>
+      <div>🍗 Chicken: tap it to <b>pick it up</b>, then tap again to bite.</div>
+      <div>🌶 Spicy food and fast combos bring <b>more views</b>.</div>
+      <div>💧 Drinks cool your mouth down.</div>
+    </div>
+    <button class="btn" id="startBtn">GO LIVE ▶</button>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+</script>
+
+<script type="module" src="./game.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
