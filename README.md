@@ -22,7 +22,7 @@ You are a food vlogger. A phone on a tripod films you live. Pick food and drinks
 ## Files
 
 - `index.html` — UI and styles
-- `game.js` — game logic (Three.js)
+- `game1.js` … `game4.js` — game logic (Three.js), loaded in order
 - `manifest.webmanifest`, `sw.js`, `icons/` — installable phone app (PWA)
 - Three.js r170 loads from the jsDelivr CDN
 

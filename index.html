@@ -134,7 +134,17 @@
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
 </script>
 
-<script type="module" src="./game.js"></script>
+<script type="module">
+import * as THREE from 'three';
+window.THREE = THREE;
+for (const src of ['./game1.js', './game2.js', './game3.js', './game4.js']) {
+  await new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = src; s.onload = res; s.onerror = rej;
+    document.body.appendChild(s);
+  });
+}
+</script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {

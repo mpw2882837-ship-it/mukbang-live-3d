@@ -1,8 +1,11 @@
-const CACHE = 'mukbang-live-3d-v2';
+const CACHE = 'mukbang-live-3d-v3';
 const FILES = [
   './',
   './index.html',
-  './game.js',
+  './game1.js',
+  './game2.js',
+  './game3.js',
+  './game4.js',
   './manifest.webmanifest',
   './icons/icon.svg',
   './icons/icon-192.webp'
